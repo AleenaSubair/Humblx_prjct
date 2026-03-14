@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/dashboard_screen.dart';
+import 'screens/login_screen.dart';
 import 'utils/theme_constants.dart';
 
 void main() {
@@ -15,7 +15,7 @@ class StaffApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Staff App',
       theme: AppTheme.lightTheme,
-      home: const DashboardScreen(),
+      home: const LoginScreen(),
     );
   }
 }

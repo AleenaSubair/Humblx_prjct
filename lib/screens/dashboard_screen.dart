@@ -6,7 +6,9 @@ import 'service_request_screen.dart';
 import '../utils/theme_constants.dart';
 
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+  final String username;
+
+  const DashboardScreen({super.key, this.username = 'Staff Member'});
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +53,6 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildHeader() {
-    const String username = 'Sonu Prakash';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
