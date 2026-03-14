@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/theme_constants.dart';
+import '../services/api_service.dart';
+import 'otp_verification_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -26,13 +28,44 @@ class _SignupScreenState extends State<SignupScreen> {
     'Catering'
   ];
 
-  void _handleSignup() {
+  final ApiService _apiService = ApiService();
+  bool _isLoading = false;
+
+  Future<void> _handleSignup() async {
     if (_formKey.currentState!.validate()) {
-      // Mock successful signup and pop back to Login
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Account created! Please log in.')),
+      setState(() => _isLoading = true);
+      
+      final response = await _apiService.registerUser(
+        fullName: _nameController.text.trim(),
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        department: _selectedDepartment!,
       );
-      Navigator.pop(context);
+      
+      setState(() => _isLoading = false);
+      
+      if (!mounted) return;
+
+      if (response['statusCode'] == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+           SnackBar(content: Text(response['body']['message'] ?? 'OTP Sent! Please verify your email.')),
+        );
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => OtpVerificationScreen(
+              email: _emailController.text.trim(),
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(response['body']['message'] ?? 'Signup failed'),
+            backgroundColor: AppTheme.accentRose,
+          ),
+        );
+      }
     }
   }
 
@@ -135,6 +168,11 @@ class _SignupScreenState extends State<SignupScreen> {
                         if (value == null || value.isEmpty) {
                           return 'Please enter your email';
                         }
+                        // Simple email regex
+                        final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                        if (!emailRegex.hasMatch(value)) {
+                          return 'Please enter a valid email address';
+                        }
                         return null;
                       },
                     ),
@@ -213,8 +251,13 @@ class _SignupScreenState extends State<SignupScreen> {
                         if (value == null || value.isEmpty) {
                           return 'Please enter a password';
                         }
-                        if (value.length < 6) {
-                          return 'Password must be at least 6 characters';
+                        if (value.length < 8) {
+                          return 'Password must be at least 8 characters';
+                        }
+                        // Requires at least one letter, one number, and one special character
+                        final passwordRegex = RegExp(r'^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$');
+                        if (!passwordRegex.hasMatch(value)) {
+                          return 'Must contain mostly alphabets, a number, and a special symbol (@$!%*#?&)';
                         }
                         return null;
                       },
@@ -268,7 +311,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       width: double.infinity,
                       height: 56,
                       child: ElevatedButton(
-                        onPressed: _handleSignup,
+                        onPressed: _isLoading ? null : _handleSignup,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primaryColor,
                           foregroundColor: Colors.white,
@@ -277,13 +320,15 @@ class _SignupScreenState extends State<SignupScreen> {
                           ),
                           elevation: 0,
                         ),
-                        child: const Text(
-                          'Create Account',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: _isLoading 
+                            ? const CircularProgressIndicator(color: Colors.white)
+                            : const Text(
+                                'Create Account',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
                   ],

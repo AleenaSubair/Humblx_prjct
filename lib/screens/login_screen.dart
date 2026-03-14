@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/theme_constants.dart';
+import '../services/api_service.dart';
 import 'signup_screen.dart';
 import 'dashboard_screen.dart';
 
@@ -14,27 +15,45 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _isPasswordVisible = false;
+  final ApiService _apiService = ApiService();
+  bool _isLoading = false;
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
     if (_formKey.currentState!.validate()) {
-      // Extract username from email (e.g., 'arjun' from 'arjun@example.com')
-      String username = _emailController.text.split('@')[0];
+      setState(() => _isLoading = true);
       
-      // Capitalize the first letter
-      if (username.isNotEmpty) {
-        username = username[0].toUpperCase() + username.substring(1);
-      } else {
-        username = 'Staff Member';
-      }
-
-      // Navigate to Dashboard
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => DashboardScreen(username: username),
-        ),
+      final response = await _apiService.loginUser(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
       );
+      
+      setState(() => _isLoading = false);
+      
+      if (!mounted) return;
+
+      if (response['statusCode'] == 200) {
+        String username = response['body']['user']['fullName'] ?? 'Staff Member';
+        
+        // Capitalize the first letter
+        if (username.isNotEmpty) {
+          username = username[0].toUpperCase() + username.substring(1);
+        }
+
+        // Navigate to Dashboard
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => DashboardScreen(username: username),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(response['body']['message'] ?? 'Login failed'),
+            backgroundColor: AppTheme.accentRose,
+          ),
+        );
+      }
     }
   }
 
@@ -114,6 +133,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         if (value == null || value.isEmpty) {
                           return 'Please enter your email';
                         }
+                        // Simple email regex
+                        final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                        if (!emailRegex.hasMatch(value)) {
+                          return 'Please enter a valid email address';
+                        }
                         return null;
                       },
                     ),
@@ -178,7 +202,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: double.infinity,
                       height: 56,
                       child: ElevatedButton(
-                        onPressed: _handleLogin,
+                        onPressed: _isLoading ? null : _handleLogin,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primaryColor,
                           foregroundColor: Colors.white,
@@ -187,13 +211,15 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           elevation: 0,
                         ),
-                        child: const Text(
-                          'Sign In',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: _isLoading 
+                            ? const CircularProgressIndicator(color: Colors.white)
+                            : const Text(
+                                'Sign In',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
                   ],
