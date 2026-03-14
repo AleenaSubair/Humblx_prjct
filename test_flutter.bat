@@ -1,0 +1,6 @@
+@echo off
+echo Testing Flutter path...
+dir "C:\Users\SONU PRAKASH\Downloads\flutter_windows_3.27.1-stable\flutter\bin\flutter.bat"
+echo Running flutter version...
+"C:\Users\SONU PRAKASH\Downloads\flutter_windows_3.27.1-stable\flutter\bin\flutter.bat" --version
+echo Done.
