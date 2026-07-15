@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/theme_constants.dart';
 import '../services/api_service.dart';
 import 'signup_screen.dart';
 import 'dashboard_screen.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   final ApiService _apiService = ApiService();
   bool _isLoading = false;
+  bool _isPasswordVisible = false;
 
   Future<void> _handleLogin() async {
     if (_formKey.currentState!.validate()) {
@@ -33,17 +36,24 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (response['statusCode'] == 200) {
         String username = response['body']['user']['fullName'] ?? 'Staff Member';
+        String userEmail = response['body']['user']['email'] ?? '';
         
         // Capitalize the first letter
         if (username.isNotEmpty) {
           username = username[0].toUpperCase() + username.substring(1);
         }
 
+        // Save session locally
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_name', username);
+        await prefs.setString('user_email', userEmail);
+        await prefs.setBool('is_logged_in', true);
+
         // Navigate to Dashboard
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => DashboardScreen(username: username),
+            builder: (context) => DashboardScreen(username: username, userEmail: userEmail),
           ),
         );
       } else {
@@ -181,12 +191,19 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                     ),
                     
-                    // Forgot Password (Mock)
+                    // Forgot Password
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: () {},
-                        child: Text(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ForgotPasswordScreen(),
+                            ),
+                          );
+                        },
+                        child: const Text(
                           'Forgot Password?',
                           style: TextStyle(
                             color: AppTheme.primaryColor,
@@ -227,34 +244,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 24),
               
-              // Sign up link
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    "Don't have an account? ",
-                    style: AppTheme.bodyMedium,
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const SignupScreen(),
-                        ),
-                      );
-                    },
-                    child: Text(
-                      'Sign up',
-                      style: TextStyle(
-                        color: AppTheme.primaryColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              const SizedBox(height: 24),
             ],
           ),
         ),

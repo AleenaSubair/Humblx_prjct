@@ -5,7 +5,8 @@ import '../utils/theme_constants.dart';
 import 'package:intl/intl.dart';
 
 class TicketListScreen extends StatefulWidget {
-  const TicketListScreen({super.key});
+  final String? workerName;
+  const TicketListScreen({super.key, this.workerName});
 
   @override
   State<TicketListScreen> createState() => _TicketListScreenState();
@@ -21,7 +22,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
         title: const Text('My Assignments'),
       ),
       body: FutureBuilder<List<Ticket>>(
-        future: _apiService.getTickets(),
+        future: _apiService.getTickets(workerName: widget.workerName),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -134,16 +135,42 @@ class _TicketListScreenState extends State<TicketListScreen> {
   }
 
   Widget _buildActionButtons(Ticket ticket) {
-    if (ticket.status.toLowerCase() == 'completed') return const SizedBox.shrink();
+    if (ticket.status.toLowerCase() == 'completed') {
+      return Row(
+        children: [
+          Icon(Icons.check_circle_outline_rounded, color: AppTheme.accentEmerald, size: 20),
+          const SizedBox(width: 8),
+          Text('Task Completed', style: TextStyle(color: AppTheme.accentEmerald, fontWeight: FontWeight.bold)),
+        ],
+      );
+    }
 
+    if (ticket.status.toLowerCase() == 'in-progress') {
+      return Row(
+        children: [
+          Expanded(
+            child: _buildButton(
+              'Mark Completed',
+              AppTheme.primaryColor,
+              () async {
+                await _apiService.updateTicketStatus(ticket.id, 'completed');
+                setState(() {});
+              },
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Default: 'pending' or other
     return Row(
       children: [
         Expanded(
           child: _buildButton(
-            'Mark Completed',
-            AppTheme.primaryColor,
+            'Start Task',
+            AppTheme.accentIndigo,
             () async {
-              await _apiService.updateTicketStatus(ticket.id, 'completed');
+              await _apiService.updateTicketStatus(ticket.id, 'in-progress');
               setState(() {});
             },
           ),

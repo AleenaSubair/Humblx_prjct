@@ -5,7 +5,8 @@ import '../utils/theme_constants.dart';
 import 'package:intl/intl.dart';
 
 class ChecklistScreen extends StatefulWidget {
-  const ChecklistScreen({super.key});
+  final String userEmail;
+  const ChecklistScreen({super.key, required this.userEmail});
 
   @override
   State<ChecklistScreen> createState() => _ChecklistScreenState();
@@ -13,40 +14,96 @@ class ChecklistScreen extends StatefulWidget {
 
 class _ChecklistScreenState extends State<ChecklistScreen> {
   final ApiService _apiService = ApiService();
-  final String _currentDate = DateFormat('yyyy-MM-dd').format(DateTime.now());
+  late Future<List<ChecklistItem>> _checklistFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadChecklist();
+  }
+
+  void _loadChecklist() {
+    setState(() {
+      _checklistFuture = _apiService.getDailyChecklist(widget.userEmail);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Daily Checklist'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _loadChecklist,
+          ),
+        ],
       ),
-      body: FutureBuilder<List<ChecklistItem>>(
-        future: _apiService.getDailyChecklist('staff123', _currentDate),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}', style: AppTheme.bodyMedium));
-          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return _buildEmptyState();
-          }
-
-          final items = snapshot.data!;
-          return ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
-            itemCount: items.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              return _buildChecklistItem(items[index]);
-            },
-          );
+      body: RefreshIndicator(
+        onRefresh: () async {
+          _loadChecklist();
+          await _checklistFuture;
         },
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _showAddItemDialog,
-        backgroundColor: AppTheme.primaryColor,
-        child: const Icon(Icons.add, color: Colors.white),
+        child: FutureBuilder<List<ChecklistItem>>(
+          future: _checklistFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (snapshot.hasError) {
+              return LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                            const SizedBox(height: 16),
+                            Text('Error: ${snapshot.error}', style: AppTheme.bodyMedium, textAlign: TextAlign.center),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+              return LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Text('Viewing for: ${widget.userEmail}', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                        ),
+                        Expanded(child: _buildEmptyState()),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            final items = snapshot.data!;
+            return ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+              itemCount: items.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                return _buildChecklistItem(items[index]);
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -86,42 +143,10 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             onChanged: (bool? value) async {
               await _apiService.updateChecklistItem(item.id, value!);
-              setState(() {});
+              _loadChecklist();
             },
           ),
         ),
-      ),
-    );
-  }
-
-  void _showAddItemDialog() {
-    final TextEditingController controller = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add Task'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(hintText: 'Task description'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () async {
-              if (controller.text.isNotEmpty) {
-                await _apiService.addChecklistItem({
-                  'staffId': 'staff123',
-                  'item': controller.text,
-                  'isCompleted': false,
-                  'date': _currentDate,
-                });
-                if (mounted) Navigator.pop(context);
-                setState(() {});
-              }
-            },
-            child: const Text('Add'),
-          ),
-        ],
       ),
     );
   }

@@ -1,16 +1,23 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
 import '../models/ticket.dart';
 import '../models/leave.dart';
 import '../models/service_request.dart';
 import '../models/checklist_item.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://10.0.2.2:5000/api'; // Use 10.0.2.2 for Android Emulator
+  // Current machine IP (Hotspot): 10.196.100.119
+  static const String baseUrl = 'http://10.183.151.119:5001/api';
 
   // Tickets
-  Future<List<Ticket>> getTickets() async {
-    final response = await http.get(Uri.parse('$baseUrl/tickets'));
+  Future<List<Ticket>> getTickets({String? workerName}) async {
+    String url = '$baseUrl/tickets';
+    if (workerName != null && workerName.isNotEmpty) {
+      url += '?workerName=${Uri.encodeComponent(workerName)}';
+    }
+    
+    final response = await http.get(Uri.parse(url));
     if (response.statusCode == 200) {
       List jsonResponse = json.decode(response.body);
       return jsonResponse.map((data) => Ticket.fromJson(data)).toList();
@@ -66,8 +73,8 @@ class ApiService {
   }
 
   // Checklists
-  Future<List<ChecklistItem>> getDailyChecklist(String staffId, String date) async {
-    final response = await http.get(Uri.parse('$baseUrl/checklists?staffId=$staffId&date=$date'));
+  Future<List<ChecklistItem>> getDailyChecklist(String email) async {
+    final response = await http.get(Uri.parse('$baseUrl/checklists?email=$email'));
     if (response.statusCode == 200) {
       List jsonResponse = json.decode(response.body);
       return jsonResponse.map((data) => ChecklistItem.fromJson(data)).toList();
@@ -149,6 +156,19 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>?> getTodayShift(String email) async {
+    try {
+      final response = await http.get(Uri.parse('$baseUrl/shifts/today?email=$email'));
+      if (response.statusCode == 200) {
+        return response.body != 'null' ? json.decode(response.body) : null;
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error fetching shift: $e');
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>> loginUser({
     required String email,
     required String password,
@@ -174,4 +194,53 @@ class ApiService {
       };
     }
   }
+
+  Future<Map<String, dynamic>> forgotPassword({
+    required String email,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/forgot-password'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email}),
+      );
+      return {
+        'statusCode': response.statusCode,
+        'body': jsonDecode(response.body),
+      };
+    } catch (e) {
+      return {
+        'statusCode': 500,
+        'body': {'message': 'Network error: $e'},
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/reset-password'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': email,
+          'otp': otp,
+          'newPassword': newPassword,
+        }),
+      );
+      return {
+        'statusCode': response.statusCode,
+        'body': jsonDecode(response.body),
+      };
+    } catch (e) {
+      return {
+        'statusCode': 500,
+        'body': {'message': 'Network error: $e'},
+      };
+    }
+  }
 }
+

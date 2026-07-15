@@ -257,7 +257,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         // Requires at least one letter, one number, and one special character
                         final passwordRegex = RegExp(r'^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$');
                         if (!passwordRegex.hasMatch(value)) {
-                          return 'Must contain mostly alphabets, a number, and a special symbol (@$!%*#?&)';
+                          return 'Must contain mostly alphabets, a number, and a special symbol (@\$!%*#?&)';
                         }
                         return null;
                       },

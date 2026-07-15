@@ -28,6 +28,18 @@ class AppTheme {
     colors: [primaryLight, secondaryColor],
   );
 
+  static const LinearGradient accentIndigoGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [accentIndigo, Color(0xFF4F46E5)],
+  );
+
+  static const LinearGradient accentRoseGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [accentRose, Color(0xFFE11D48)],
+  );
+
   // Decorations
   static BoxDecoration cardDecoration = BoxDecoration(
     color: surfaceColor,

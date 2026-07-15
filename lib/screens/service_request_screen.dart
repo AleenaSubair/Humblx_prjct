@@ -13,22 +13,17 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
   final ApiService _apiService = ApiService();
   final _formKey = GlobalKey<FormState>();
   
-  String _selectedType = 'OT Cleaning';
+  String _selectedType = '';
   String _details = '';
   final String _staffId = 'staff123';
-
-  final List<String> _requestTypes = [
-    'OT Cleaning',
-    'Ward Cleaning',
-    'Unexpected Ward Cleaning',
-    'Equipment Repair',
-    'Catering Support',
-    'Security Assistance',
-  ];
 
   void _submitRequest() async {
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
+      if (_selectedType.isEmpty) {
+        _showErrorSnackBar('Please enter a service category');
+        return;
+      }
       try {
         await _apiService.createServiceRequest({
           'staffId': _staffId,
@@ -80,9 +75,9 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
             children: [
               Text('New Service Request', style: AppTheme.heading2),
               const SizedBox(height: 8),
-              Text('Please select the type of service you need.', style: AppTheme.bodyMedium),
+              Text('Please enter the type of service you need.', style: AppTheme.bodyMedium),
               const SizedBox(height: 32),
-              _buildDropdownField(),
+              _buildServiceTypeField(),
               const SizedBox(height: 24),
               _buildDetailsField(),
               const SizedBox(height: 48),
@@ -94,26 +89,35 @@ class _ServiceRequestScreenState extends State<ServiceRequestScreen> {
     );
   }
 
-  Widget _buildDropdownField() {
+  Widget _buildServiceTypeField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Service categories', style: AppTheme.labelSmall),
+        Text('Service category', style: AppTheme.labelSmall),
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          decoration: AppTheme.cardDecoration,
-          child: DropdownButtonHideUnderline(
-            child: DropdownButtonFormField<String>(
-              value: _selectedType,
-              style: AppTheme.heading2.copyWith(fontSize: 16),
-              decoration: const InputDecoration(border: InputBorder.none),
-              items: _requestTypes.map((type) {
-                return DropdownMenuItem(value: type, child: Text(type));
-              }).toList(),
-              onChanged: (value) => setState(() => _selectedType = value!),
+        TextFormField(
+          style: AppTheme.heading2.copyWith(fontSize: 16, fontWeight: FontWeight.normal),
+          decoration: InputDecoration(
+            hintText: 'e.g. Ward Cleaning, Repair, etc.',
+            hintStyle: AppTheme.bodyMedium.copyWith(color: AppTheme.textSecondary.withOpacity(0.5)),
+            filled: true,
+            fillColor: AppTheme.surfaceColor,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(20),
+              borderSide: BorderSide.none,
             ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(20),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(20),
+              borderSide: const BorderSide(color: AppTheme.primaryColor, width: 2),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           ),
+          onChanged: (value) => _selectedType = value,
+          validator: (value) => (value == null || value.isEmpty) ? 'Please enter a service category' : null,
         ),
       ],
     );

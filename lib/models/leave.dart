@@ -5,6 +5,7 @@ class Leave {
   final DateTime endDate;
   final String reason;
   final String status;
+  final String? adminNote;
 
   Leave({
     required this.id,
@@ -13,6 +14,7 @@ class Leave {
     required this.endDate,
     required this.reason,
     required this.status,
+    this.adminNote,
   });
 
   factory Leave.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,7 @@ class Leave {
       endDate: DateTime.parse(json['endDate']),
       reason: json['reason'],
       status: json['status'],
+      adminNote: json['adminNote'],
     );
   }
 }
